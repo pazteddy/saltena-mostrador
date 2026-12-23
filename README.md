@@ -1,38 +1,52 @@
-# Mostrador de la salteñería · Claude Code · sesión 5
+# Mostrador de la salteñería · Claude Code · sesión 6
 
-La meta es registrar el primer pedido sin prometer más salteñas de las que quedan. El stock se reinicia al recargar. No se necesitan claves ni cuentas de servicios.
+La meta es que el pedido se guarde: el stock y los pedidos viven en PostgreSQL (Supabase), sobreviven a la recarga y nunca se vende más de lo que hay.
 
 - [Especificación y casos de aceptación](docs/ESPECIFICACION.md)
 - [Prompts P1–P4](docs/PROMPTS.md)
 
-## Demo desde una carpeta vacía
+Necesitas Git, Node.js 22.12+ o 24 LTS, Claude Code y una cuenta gratuita en [supabase.com](https://supabase.com) («Continue with GitHub»).
 
-Necesitas Git, npm, Claude Code y Node.js 22.12+ o 24 LTS.
+## 1. Parte de la marca de inicio
 
-    mkdir saltena-mostrador
+Si ya clonaste el repositorio en la sesión 5:
+
     cd saltena-mostrador
-    npx create-next-app@latest .
+    git fetch --tags
+    git switch -c practica-s06 sesion-06-inicio
+    npm ci
 
-Elige los valores recomendados (TypeScript, App Router y npm). Solo después copia CLAUDE.md y docs/ desde material-copiable a esta carpeta. Instala Vitest y abre Claude Code:
-
-    npm install -D vitest@4.1.12
-    npm pkg set 'scripts.test=vitest run'
-    claude
-
-Sigue P1 → P2 → P3 → P4. Tras P3 ejecuta npm run dev y abre http://localhost:3000 o el puerto que muestre la terminal.
-
-## Retomar sin rehacer lo anterior
-
-Con Git, clona el repositorio y parte de la marca de inicio:
+Si es tu primera vez:
 
     git clone https://github.com/pazteddy/saltena-mostrador.git
     cd saltena-mostrador
-    git switch -c practica-s05 sesion-05-inicio
+    git switch -c practica-s06 sesion-06-inicio
     npm ci
-    npm run dev
 
-Sin Git, descarga `saltena-mostrador-sesion-05-inicio.zip`, descomprímelo y, dentro de la carpeta, ejecuta `npm ci` y `npm run dev`.
+Sin Git, descarga `saltena-mostrador-sesion-06-inicio.zip`, descomprímelo y ejecuta `npm ci` dentro de la carpeta.
 
-La marca de inicio tiene Next.js, Vitest y los prompts, pero no la funcionalidad; npm test se usa después de P2. Para ver la solución, en otra copia del repositorio ejecuta `git switch --detach sesion-05-cierre` (o descarga `saltena-mostrador-sesion-05-cierre.zip`). Instala con npm ci y ejecuta npm test, npm run typecheck, npm run build y npm run dev.
+La marca de inicio trae la solución de la sesión 5, Drizzle, el driver de Postgres, PGlite para las pruebas, `drizzle.config.ts`, el script de datos iniciales y los prompts. No trae el esquema ni la conexión: eso lo construimos hoy.
 
-Desde la pantalla prueba 11 (rechazado; quedan 10) y luego 2 (aceptado; quedan 8). Recarga, pide 10 (quedan cero) y luego 1 (rechazado; siguen en cero).
+## 2. Crea la base en Supabase
+
+1. En Supabase crea un proyecto nuevo: nombre `saltena-mostrador`, región South America (São Paulo). Guarda la contraseña de la base.
+2. Pulsa **Connect** y copia la cadena **Session pooler** (puerto 5432).
+3. Copia el archivo de ejemplo y pega la cadena, con tu contraseña en lugar de `[YOUR-PASSWORD]`:
+
+        cp .env.example .env.local
+
+`.env.local` no se sube a Git, y `.claude/settings.json` le impide a Claude Code abrirlo con su herramienta de lectura. Igual, nunca pegues la cadena en el chat. Si tu contraseña tiene símbolos como `@` o `#`, cámbiala en Supabase por una con letras y números.
+
+## 3. Comandos de la sesión
+
+    npm test              # pruebas con PGlite, sin Supabase
+    npm run db:generate   # crea la migración SQL desde el esquema
+    npm run db:migrate    # aplica la migración en Supabase
+    npm run db:seed       # deja 10 salteñas y ningún pedido
+    npm run dev           # abre http://localhost:3000
+
+## Solución
+
+En otra copia del repositorio ejecuta `git switch --detach sesion-06-cierre` (o descarga `saltena-mostrador-sesion-06-cierre.zip`). Crea `.env.local`, ejecuta `npm ci`, `npm run db:migrate`, `npm run db:seed` y `npm run dev`.
+
+Desde la pantalla pide 11 (rechazado; quedan 10) y luego 2 (aceptado; quedan 8). Recarga: siguen 8. Abre otra pestaña: también ve 8.

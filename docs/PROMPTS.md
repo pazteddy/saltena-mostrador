@@ -1,23 +1,23 @@
-# Cuatro prompts para la sesión 5
+# Cuatro prompts para la sesión 6
 
-Pégalos de uno en uno en Claude Code. Lee la respuesta y revisa el diff entre pasos. Si necesitas retomar, dile a Claude en qué punto estás y qué prueba ya pasó; no repitas todo a ciegas.
+Pégalos de uno en uno en Claude Code. Lee la respuesta y revisa el diff entre pasos. Los comandos que tocan Supabase (`npm run db:migrate` y `npm run db:seed`) los ejecutas tú.
 
-## P1 · Revisa antes de editar
-> Lee `docs/ESPECIFICACION.md` y `CLAUDE.md`. En modo plan, propón pasos pequeños para implementar y probar la regla de stock. Señala supuestos y archivos a tocar. No edites archivos todavía.
+## P1 · Planifica antes de tocar la base
+> Lee `docs/ESPECIFICACION.md`, `CLAUDE.md` y `AGENTS.md`. En modo plan, propón cómo guardar pedidos y stock en Postgres con Drizzle: esquema, migración, una función que descuente y guarde el pedido en una sola transacción, y sus pruebas con PGlite. Explica cómo evitas vender dos veces la última salteña. No edites archivos todavía.
 
-**Verifica:** función y tests separados de la UI. No hay edición ni integraciones nuevas.
+**Verifica:** el plan usa un UPDATE condicional dentro de una transacción, no «leer y luego escribir». Las pruebas no se conectan a Supabase.
 
-## P2 · Congela la regla con pruebas
-> Implementa una función pura para calcular el stock restante con Vitest. Prueba 2 de 10, 10 de 10, 11 de 10, y cantidades 0, negativas o fraccionarias. Si el pedido falla, el stock no cambia. No hagas interfaz todavía. Ejecuta `npm test` y muestra el resultado.
+## P2 · Esquema, migración y pruebas como contrato
+> Crea el esquema de `productos` y `pedidos` en `lib/db/schema.ts` y genera la migración con `npm run db:generate`. Escribe primero `tests/pedidos.test.ts` con PGlite y las migraciones de `drizzle/`: 2 de 10 deja 8 y guarda un pedido; 11 de 10 se rechaza sin pedido; cantidades inválidas no guardan nada; si falla el insert del pedido, el stock sigue en 10; dos pedidos por la última salteña, solo uno se acepta. Ejecuta `npm test` y muestra que fallan. Después implementa `guardarPedido` en `lib/pedidos.ts` y vuelve a ejecutar `npm test`.
 
-**Verifica:** con 10 disponibles, la regla admite 10 y rechaza 11. Examina los mensajes de error, no solo el color verde.
+**Verifica:** primero rojo, después verde. Abre el SQL de `drizzle/` y comprueba los CHECK de stock y cantidad. Luego ejecuta tú `npm run db:migrate` y `npm run db:seed`, y mira las tablas en Supabase.
 
-## P3 · Conecta la pantalla
-> Conecta la regla a una pantalla de mostrador: 10 salteñas de pollo, campo cantidad, botón Registrar y un mensaje de resultado. Usa estado en memoria. Conserva el stock cuando rechaces un pedido. No agregues base de datos ni autenticación. Verifica que 2 de 10 deje 8.
+## P3 · Conecta la pantalla a la base
+> Conecta la pantalla a la base de datos: la página lee el stock en cada visita y el botón Registrar llama a una Server Action que usa `guardarPedido`. Revisa en `node_modules/next/dist/docs` cómo se usan `useActionState`, `connection()` y `<Suspense>` en esta versión. Crea la conexión al primer uso para que `npm run build` funcione sin `DATABASE_URL`. No agregues autenticación ni otras tablas.
 
-**Verifica:** tras cargar la página, pide 11, luego 2; el primer intento conserva 10 y el segundo deja 8. Recarga antes de comprobar el límite exacto de 10.
+**Verifica:** pide 2, recarga y siguen 8. Abre una segunda pestaña: ve el mismo stock. Pide 11: se rechaza y no aparece un pedido nuevo en Supabase.
 
 ## P4 · Revisa y deja evidencia
-> Revisa el diff frente a la especificación. Ejecuta `npm test` y `npm run build`. Señala lo que no comprobaste y qué validar manualmente. No hagas commit, push ni despliegue.
+> Revisa el diff frente a la especificación. Ejecuta `npm test`, `npm run typecheck` y `npm run build`. Explica qué pasa si dos personas piden la última salteña a la vez y qué no pudimos comprobar con PGlite. No hagas commit, push ni despliegue.
 
-**Verifica:** revisa el diff y comprueba una vez la pantalla. Deja por escrito qué falta para la siguiente sesión.
+**Verifica:** Claude dice qué ejecutó y qué no comprobó. Antes de la sesión 7, deja el stock en 10 con `npm run db:seed`.
