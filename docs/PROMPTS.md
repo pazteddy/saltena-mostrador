@@ -33,3 +33,13 @@ Revisa el diff frente a la especificación. Ejecuta `npm test`, `npm run typeche
 ```
 
 **Verifica:** Claude dice qué ejecutó y qué no comprobó. Antes de la sesión 7, deja el stock en 10 con `npm run db:seed`.
+
+## Bonus · Inicio de sesión con Supabase Auth (opcional, en casa)
+
+Antes, en Supabase: **Authentication → Users → Add user** para tener un usuario de prueba, y copia la URL del proyecto y la *publishable key* desde **Connect**.
+
+```text
+En modo plan, propón cómo agregar inicio de sesión con email y contraseña usando Supabase Auth, sin cambiar cómo guardamos pedidos (Drizzle con DATABASE_URL). Usa @supabase/supabase-js y @supabase/ssr con NEXT_PUBLIC_SUPABASE_URL y NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY en .env.local y .env.example. Revisa en node_modules/next/dist/docs cómo funciona proxy.ts en esta versión y sigue la guía oficial de Supabase para Next.js con SSR. Solo quien inicia sesión ve el mostrador y registra pedidos: comprueba la sesión en el servidor, en la página y en la Server Action, no solo en la pantalla. Agrega /login y un botón para cerrar sesión. Separa la regla «sin sesión no se registra pedido» en una función con su prueba en Vitest. No edites archivos hasta que apruebe el plan.
+```
+
+**Verifica:** sin sesión, `/` te lleva a `/login`; con sesión, registras pedidos como antes. Las claves `NEXT_PUBLIC_` son públicas: nunca pongas ahí `DATABASE_URL` ni la *secret key*.
