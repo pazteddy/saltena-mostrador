@@ -8,7 +8,7 @@ export default function Pagina() {
   return (
     <main className="mx-auto flex min-h-screen max-w-lg flex-col justify-center gap-7 px-6 py-12">
       <header>
-        <p className="mb-3 text-sm font-semibold text-orange-300">Salteñería · sesión 6</p>
+        <p className="mb-3 text-sm font-semibold text-orange-300">Salteñería · sesión 7</p>
         <h1 className="text-4xl font-semibold tracking-tight">Mostrador</h1>
       </header>
       <Suspense fallback={<p className="text-neutral-400">Cargando stock…</p>}>
