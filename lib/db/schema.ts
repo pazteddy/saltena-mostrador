@@ -18,6 +18,11 @@ export const pedidos = pgTable(
     productoId: text("producto_id").notNull().references(() => productos.id),
     cantidad: integer("cantidad").notNull(),
     creadoEn: timestamp("creado_en", { withTimezone: true }).notNull().defaultNow(),
+    estado: text("estado", { enum: ["activo", "cancelado"] }).notNull().default("activo"),
+    canceladoEn: timestamp("cancelado_en", { withTimezone: true }),
   },
-  (tabla) => [check("cantidad_positiva", sql`${tabla.cantidad} > 0`)],
+  (tabla) => [
+    check("cantidad_positiva", sql`${tabla.cantidad} > 0`),
+    check("estado_valido", sql`${tabla.estado} in ('activo', 'cancelado')`),
+  ],
 ).enableRLS();

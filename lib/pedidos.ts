@@ -1,4 +1,4 @@
-import { and, eq, gte, sql } from "drizzle-orm";
+import { and, desc, eq, gte, sql } from "drizzle-orm";
 import type { Db } from "./db";
 import { pedidos, productos } from "./db/schema";
 import { esCantidadValida } from "./stock";
@@ -40,4 +40,54 @@ export async function guardarPedido(db: Db, productoId: string, cantidad: number
     const [pedido] = await tx.insert(pedidos).values({ productoId, cantidad }).returning({ id: pedidos.id });
     return { aceptado: true, stock: descontado.stock, pedidoId: pedido.id };
   });
+}
+
+export type ResultadoCancelacion =
+  | { cancelado: true; stock: number }
+  | { cancelado: false; motivo: "id-invalido" | "no-existe" | "ya-cancelado" };
+
+export function esNumeroDePedidoValido(pedidoId: number): boolean {
+  return Number.isSafeInteger(pedidoId) && pedidoId > 0;
+}
+
+// Cancelar es el espejo de pedir: el cambio de estado y la devolución del stock van en la
+// misma transacción. El UPDATE condicional (estado = 'activo') es el candado: si dos cajas
+// cancelan a la vez, la base de datos deja pasar a una y la otra ya no encuentra el pedido activo.
+export async function cancelarPedido(db: Db, pedidoId: number): Promise<ResultadoCancelacion> {
+  if (!esNumeroDePedidoValido(pedidoId)) return { cancelado: false, motivo: "id-invalido" };
+
+  return db.transaction(async (tx) => {
+    const [cancelado] = await tx
+      .update(pedidos)
+      .set({ estado: "cancelado", canceladoEn: sql`now()` })
+      .where(and(eq(pedidos.id, pedidoId), eq(pedidos.estado, "activo")))
+      .returning({ productoId: pedidos.productoId, cantidad: pedidos.cantidad });
+
+    if (!cancelado) {
+      const [existe] = await tx.select({ id: pedidos.id }).from(pedidos).where(eq(pedidos.id, pedidoId));
+      return { cancelado: false, motivo: existe ? "ya-cancelado" : "no-existe" };
+    }
+
+    const [devuelto] = await tx
+      .update(productos)
+      .set({ stock: sql`${productos.stock} + ${cancelado.cantidad}` })
+      .where(eq(productos.id, cancelado.productoId))
+      .returning({ stock: productos.stock });
+
+    if (!devuelto) throw new Error(`No existe el producto ${cancelado.productoId}`);
+    return { cancelado: true, stock: devuelto.stock };
+  });
+}
+
+export async function listarPedidos(db: Db, limite = 10) {
+  return db
+    .select({
+      id: pedidos.id,
+      cantidad: pedidos.cantidad,
+      estado: pedidos.estado,
+      creadoEn: pedidos.creadoEn,
+    })
+    .from(pedidos)
+    .orderBy(desc(pedidos.id))
+    .limit(limite);
 }

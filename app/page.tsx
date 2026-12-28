@@ -1,8 +1,9 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { getDb } from "../lib/db";
-import { obtenerProducto, PRODUCTO_DEMO } from "../lib/pedidos";
+import { listarPedidos, obtenerProducto, PRODUCTO_DEMO } from "../lib/pedidos";
 import { Mostrador } from "./mostrador";
+import { Pedidos } from "./pedidos";
 
 export default function Pagina() {
   return (
@@ -14,7 +15,10 @@ export default function Pagina() {
       <Suspense fallback={<p className="text-neutral-400">Cargando stock…</p>}>
         <StockActual />
       </Suspense>
-      <p className="text-sm text-neutral-400">Demo de clase. El stock vive en Supabase: recargar ya no lo reinicia.</p>
+      <Suspense fallback={<p className="text-neutral-400">Cargando pedidos…</p>}>
+        <UltimosPedidos />
+      </Suspense>
+      <p className="text-sm text-neutral-400">Demo de clase. Cancelar devuelve las salteñas al stock una sola vez.</p>
     </main>
   );
 }
@@ -31,4 +35,21 @@ async function StockActual() {
     );
   }
   return <Mostrador nombre={producto.nombre} stock={producto.stock} />;
+}
+
+const horaDeLaPaz = new Intl.DateTimeFormat("es-BO", { timeZone: "America/La_Paz", hour: "2-digit", minute: "2-digit" });
+
+async function UltimosPedidos() {
+  await connection();
+  const pedidos = await listarPedidos(getDb(), 10);
+  return (
+    <Pedidos
+      pedidos={pedidos.map((pedido) => ({
+        id: pedido.id,
+        cantidad: pedido.cantidad,
+        estado: pedido.estado,
+        hora: horaDeLaPaz.format(pedido.creadoEn),
+      }))}
+    />
+  );
 }
