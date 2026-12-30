@@ -1,52 +1,58 @@
-# Cinco prompts para la sesión 7
+# Prompts de la sesión 8
 
-Pégalos de uno en uno en Claude Code (en GitHub, usa el botón de copiar de cada bloque). Lee la respuesta y revisa el diff entre pasos. Los comandos que tocan Supabase (`npm run db:migrate` y `npm run db:seed`) los ejecutas tú.
+Pégalos de uno en uno en Claude Code (en GitHub, usa el botón de copiar de cada bloque) y lee la respuesta antes de seguir. Los pasos en Vercel y en Supabase los haces tú en el panel: Claude no despliega ni ve tus claves.
 
-## P1 · Casos antes que código
-
-```text
-Lee `docs/ESPECIFICACION.md`, `CLAUDE.md` y `AGENTS.md`. En modo plan, propón cómo cancelar un pedido: qué cambia en el esquema, una función `cancelarPedido` que devuelva el stock en la misma transacción y la lista de pruebas que escribirás primero, una por cada caso de aceptación. Explica cómo evitas que cancelar dos veces devuelva el stock dos veces, aunque dos cajas cancelen a la vez. No edites archivos todavía.
-```
-
-**Verifica:** hay una prueba por cada fila de la tabla. Para cancelar, el plan usa un UPDATE condicional sobre `estado = 'activo'` dentro de una transacción, no «leer el estado y luego escribir». El pedido cancelado no se borra.
-
-## P2 · Pruebas primero, en rojo
+## P1 · Antes de desplegar
 
 ```text
-Agrega a `pedidos` la columna `estado` ('activo' o 'cancelado', por defecto 'activo', con un CHECK) y `cancelado_en`, y genera la migración con `npm run db:generate`. Escribe `tests/cancelar.test.ts` con PGlite, una prueba por cada caso de aceptación, y deja en `lib/pedidos.ts` una función `cancelarPedido` que solo lance el error «sin implementar». Ejecuta `npm test` y muestra que las pruebas nuevas fallan y las 18 anteriores siguen en verde. No implementes todavía.
+Vamos a desplegar este proyecto en Vercel con la base de Supabase. Sin abrir ni imprimir `.env.local`, dime qué variables de entorno necesita en producción y en qué archivos se leen. Ejecuta `npm test` y `npm run build` y confirma si la build funciona sin `DATABASE_URL`. Explica qué cadena de Supabase conviene para funciones serverless (Session pooler o Transaction pooler) y si `lib/db/index.ts` ya está preparado para ella. No edites archivos ni hagas commit, push o despliegue.
 ```
 
-**Verifica:** lee las pruebas antes de seguir: ellas son el contrato. ¿Están las 7 filas? ¿Fallan por «sin implementar» y no por un error de escritura? Abre el SQL nuevo de `drizzle/`: agrega columnas, no borra nada.
+**Verifica:** nombra solo `DATABASE_URL`, dice que la build pasa sin ella porque la conexión se crea al primer uso y no abrió `.env.local`.
 
-## P3 · Implementa hasta verde
+## P2 · Un cambio pequeño en una rama
+
+Antes: `git switch -c titulo-sesion-08`
 
 ```text
-Implementa `cancelarPedido` en `lib/pedidos.ts` sin cambiar las pruebas. Marca el pedido como cancelado con un UPDATE condicional (`estado = 'activo'`) y devuelve el stock en la misma transacción. Ejecuta `npm test` hasta que todo esté en verde. Si crees que una prueba está mal, detente y explícame por qué en lugar de cambiarla.
+Cambia el texto pequeño del encabezado de `app/page.tsx` de «Salteñería · sesión 7» a «Salteñería · sesión 8». No cambies nada más. Ejecuta `npm test` y `npm run build`, y muéstrame el diff. No hagas commit.
 ```
 
-**Verifica:** `git diff tests/` no muestra cambios después de P2. Todo en verde. Luego ejecuta tú `npm run db:migrate` y mira en Supabase las columnas nuevas de `pedidos`.
+**Verifica:** el diff tiene una sola línea cambiada en `app/page.tsx`.
 
-## P4 · La lista de pedidos con botón Cancelar
+## P3 · Diagnostica la vista previa con el log
 
 ```text
-Muestra debajo del mostrador los últimos 10 pedidos (número, cantidad, hora de La Paz y estado) con un botón Cancelar en los activos, que llama a una Server Action con `cancelarPedido`. Sigue el patrón de `app/actions.ts`, `useActionState` y `<Suspense>`; revisa `node_modules/next/dist/docs` si dudas. Agrega la consulta de pedidos en `lib/pedidos.ts`. No agregues autenticación ni otras tablas.
+La vista previa de Vercel de mi rama `titulo-sesion-08` falla al abrirla, pero producción y mi computadora funcionan. En los logs de Vercel aparece esta línea:
+
+[PEGA AQUÍ LA LÍNEA DEL LOG]
+
+Sin editar archivos, explica la causa más probable, por qué falla solo en la vista previa y si el arreglo va en el código o en la configuración de Vercel. Si es configuración, dame los pasos exactos en el panel de Vercel.
 ```
 
-**Verifica:** pide 2 (quedan 8) y cancela ese pedido (vuelven a 10). Abre dos pestañas y cancela el mismo pedido en ambas: la segunda dice «ya estaba cancelado» y el stock no sube.
+**Verifica:** el diagnóstico dice que el código está bien y que falta `DATABASE_URL` en el entorno Preview. La línea del log no tiene tu contraseña; la cadena de Supabase nunca se pega en el chat.
 
-## P5 · Una skill para revisar cada cambio
+## P4 · Revisa con la skill antes de subir
 
 ```text
-Crea una skill de proyecto en `.claude/skills/revisar-cambio/SKILL.md` que reemplace el prompt de revisión que repetimos al final de cada sesión. Solo la invoco yo con `/revisar-cambio` (`disable-model-invocation: true`) y acepta un foco opcional en `$ARGUMENTS`. Pasos: revisar el diff frente a `docs/ESPECIFICACION.md` y `CLAUDE.md`; ejecutar `npm test`, `npm run typecheck`, `npm run lint` y `npm run build`; comprobar que `.env.local` no aparece en `git status` y que los componentes no tienen SQL; terminar con un informe breve de lo que ejecutó, lo que falló y lo que no pudo comprobar. Nunca hace commit, push ni despliegue.
+/revisar-cambio título de la sesión 8
 ```
 
-Después, en Claude Code:
+Después:
+
+```bash
+git add -A
+git commit -m "Sesión 8: título del mostrador"
+git push -u origin titulo-sesion-08
+```
+
+## P5 · Prepara tu demo (en tu proyecto final)
 
 ```text
-/revisar-cambio cancelar pedidos
+Revisa este proyecto frente a la especificación de `docs/` y el `CLAUDE.md`. Ejecuta `npm test`, `npm run typecheck`, `npm run lint` y `npm run build`, y anota el resultado de cada uno. Dime las 3 cosas más importantes que faltan o fallan para la Fase 1, con archivo y línea, y qué no pudiste comprobar. No edites archivos ni hagas commit, push o despliegue.
 ```
 
-**Verifica:** lee el `SKILL.md` como cualquier otro código. Si `/revisar-cambio` no aparece en el menú, sal con `/exit` y vuelve a abrir `claude`. El informe dice qué ejecutó y qué no comprobó, y no hace commit.
+**Verifica:** el informe dice qué comandos ejecutó, qué falló y qué no pudo comprobar. Llévalo a tu demo.
 
 ## Bonus de la sesión 6 · Inicio de sesión con Supabase Auth (opcional, en casa)
 
