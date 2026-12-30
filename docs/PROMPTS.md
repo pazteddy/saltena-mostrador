@@ -1,40 +1,54 @@
-# Cuatro prompts para la sesión 6
+# Cinco prompts para la sesión 7
 
 Pégalos de uno en uno en Claude Code (en GitHub, usa el botón de copiar de cada bloque). Lee la respuesta y revisa el diff entre pasos. Los comandos que tocan Supabase (`npm run db:migrate` y `npm run db:seed`) los ejecutas tú.
 
-## P1 · Planifica antes de tocar la base
+## P1 · Casos antes que código
 
 ```text
-Lee `docs/ESPECIFICACION.md`, `CLAUDE.md` y `AGENTS.md`. En modo plan, propón cómo guardar pedidos y stock en Postgres con Drizzle: esquema, migración, una función que descuente y guarde el pedido en una sola transacción, y sus pruebas con PGlite. Explica cómo evitas vender dos veces la última salteña. No edites archivos todavía.
+Lee `docs/ESPECIFICACION.md`, `CLAUDE.md` y `AGENTS.md`. En modo plan, propón cómo cancelar un pedido: qué cambia en el esquema, una función `cancelarPedido` que devuelva el stock en la misma transacción y la lista de pruebas que escribirás primero, una por cada caso de aceptación. Explica cómo evitas que cancelar dos veces devuelva el stock dos veces, aunque dos cajas cancelen a la vez. No edites archivos todavía.
 ```
 
-**Verifica:** el plan usa un UPDATE condicional dentro de una transacción, no «leer y luego escribir». Las pruebas no se conectan a Supabase.
+**Verifica:** hay una prueba por cada fila de la tabla. Para cancelar, el plan usa un UPDATE condicional sobre `estado = 'activo'` dentro de una transacción, no «leer el estado y luego escribir». El pedido cancelado no se borra.
 
-## P2 · Esquema, migración y pruebas como contrato
+## P2 · Pruebas primero, en rojo
 
 ```text
-Crea el esquema de `productos` y `pedidos` en `lib/db/schema.ts` y genera la migración con `npm run db:generate`. Escribe primero `tests/pedidos.test.ts` con PGlite y las migraciones de `drizzle/`: 2 de 10 deja 8 y guarda un pedido; 11 de 10 se rechaza sin pedido; cantidades inválidas no guardan nada; si falla el insert del pedido, el stock sigue en 10; dos pedidos por la última salteña, solo uno se acepta. Ejecuta `npm test` y muestra que fallan. Después implementa `guardarPedido` en `lib/pedidos.ts` y vuelve a ejecutar `npm test`.
+Agrega a `pedidos` la columna `estado` ('activo' o 'cancelado', por defecto 'activo', con un CHECK) y `cancelado_en`, y genera la migración con `npm run db:generate`. Escribe `tests/cancelar.test.ts` con PGlite, una prueba por cada caso de aceptación, y deja en `lib/pedidos.ts` una función `cancelarPedido` que solo lance el error «sin implementar». Ejecuta `npm test` y muestra que las pruebas nuevas fallan y las 18 anteriores siguen en verde. No implementes todavía.
 ```
 
-**Verifica:** primero rojo, después verde. Abre el SQL de `drizzle/` y comprueba los CHECK de stock y cantidad. Luego ejecuta tú `npm run db:migrate` y `npm run db:seed`, y mira las tablas en Supabase.
+**Verifica:** lee las pruebas antes de seguir: ellas son el contrato. ¿Están las 7 filas? ¿Fallan por «sin implementar» y no por un error de escritura? Abre el SQL nuevo de `drizzle/`: agrega columnas, no borra nada.
 
-## P3 · Conecta la pantalla a la base
+## P3 · Implementa hasta verde
 
 ```text
-Conecta la pantalla a la base de datos: la página lee el stock en cada visita y el botón Registrar llama a una Server Action que usa `guardarPedido`. Revisa en `node_modules/next/dist/docs` cómo se usan `useActionState`, `connection()` y `<Suspense>` en esta versión. Crea la conexión al primer uso para que `npm run build` funcione sin `DATABASE_URL`. No agregues autenticación ni otras tablas.
+Implementa `cancelarPedido` en `lib/pedidos.ts` sin cambiar las pruebas. Marca el pedido como cancelado con un UPDATE condicional (`estado = 'activo'`) y devuelve el stock en la misma transacción. Ejecuta `npm test` hasta que todo esté en verde. Si crees que una prueba está mal, detente y explícame por qué en lugar de cambiarla.
 ```
 
-**Verifica:** pide 2, recarga y siguen 8. Abre una segunda pestaña: ve el mismo stock. Pide 11: se rechaza y no aparece un pedido nuevo en Supabase.
+**Verifica:** `git diff tests/` no muestra cambios después de P2. Todo en verde. Luego ejecuta tú `npm run db:migrate` y mira en Supabase las columnas nuevas de `pedidos`.
 
-## P4 · Revisa y deja evidencia
+## P4 · La lista de pedidos con botón Cancelar
 
 ```text
-Revisa el diff frente a la especificación. Ejecuta `npm test`, `npm run typecheck` y `npm run build`. Explica qué pasa si dos personas piden la última salteña a la vez y qué no pudimos comprobar con PGlite. No hagas commit, push ni despliegue.
+Muestra debajo del mostrador los últimos 10 pedidos (número, cantidad, hora de La Paz y estado) con un botón Cancelar en los activos, que llama a una Server Action con `cancelarPedido`. Sigue el patrón de `app/actions.ts`, `useActionState` y `<Suspense>`; revisa `node_modules/next/dist/docs` si dudas. Agrega la consulta de pedidos en `lib/pedidos.ts`. No agregues autenticación ni otras tablas.
 ```
 
-**Verifica:** Claude dice qué ejecutó y qué no comprobó. Antes de la sesión 7, deja el stock en 10 con `npm run db:seed`.
+**Verifica:** pide 2 (quedan 8) y cancela ese pedido (vuelven a 10). Abre dos pestañas y cancela el mismo pedido en ambas: la segunda dice «ya estaba cancelado» y el stock no sube.
 
-## Bonus · Inicio de sesión con Supabase Auth (opcional, en casa)
+## P5 · Una skill para revisar cada cambio
+
+```text
+Crea una skill de proyecto en `.claude/skills/revisar-cambio/SKILL.md` que reemplace el prompt de revisión que repetimos al final de cada sesión. Solo la invoco yo con `/revisar-cambio` (`disable-model-invocation: true`) y acepta un foco opcional en `$ARGUMENTS`. Pasos: revisar el diff frente a `docs/ESPECIFICACION.md` y `CLAUDE.md`; ejecutar `npm test`, `npm run typecheck`, `npm run lint` y `npm run build`; comprobar que `.env.local` no aparece en `git status` y que los componentes no tienen SQL; terminar con un informe breve de lo que ejecutó, lo que falló y lo que no pudo comprobar. Nunca hace commit, push ni despliegue.
+```
+
+Después, en Claude Code:
+
+```text
+/revisar-cambio cancelar pedidos
+```
+
+**Verifica:** lee el `SKILL.md` como cualquier otro código. Si `/revisar-cambio` no aparece en el menú, sal con `/exit` y vuelve a abrir `claude`. El informe dice qué ejecutó y qué no comprobó, y no hace commit.
+
+## Bonus de la sesión 6 · Inicio de sesión con Supabase Auth (opcional, en casa)
 
 Antes, en Supabase: **Authentication → Users → Add user** para tener un usuario de prueba, y copia la URL del proyecto y la *publishable key* desde **Connect**.
 

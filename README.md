@@ -1,41 +1,37 @@
-# Mostrador de la salteñería · Claude Code · sesión 6
+# Mostrador de la salteñería · Claude Code · sesión 7
 
-La meta es que el pedido se guarde: el stock y los pedidos viven en PostgreSQL (Supabase), sobreviven a la recarga y nunca se vende más de lo que hay.
+La meta es cancelar un pedido sin regalar salteñas: cancelar devuelve el stock una sola vez, aunque se pulse dos veces. Trabajamos con prueba primero y terminamos creando una skill de Claude Code para revisar cada cambio.
 
 - [Especificación y casos de aceptación](docs/ESPECIFICACION.md)
-- [Prompts P1–P4](docs/PROMPTS.md)
+- [Prompts P1–P5](docs/PROMPTS.md)
 
-Necesitas Git, Node.js 22.12+ o 24 LTS, Claude Code y una cuenta gratuita en [supabase.com](https://supabase.com) («Continue with GitHub»).
+Necesitas Git, Node.js 22.12+ o 24 LTS, Claude Code y tu proyecto de Supabase de la sesión 6.
 
 ## 1. Parte de la marca de inicio
 
-Si ya clonaste el repositorio en la sesión 5:
+Si ya tienes el repositorio:
 
     cd saltena-mostrador
     git fetch --tags
-    git switch -c practica-s06 sesion-06-inicio
+    git switch -c practica-s07 sesion-07-inicio
     npm ci
 
 Si es tu primera vez:
 
     git clone https://github.com/pazteddy/saltena-mostrador.git
     cd saltena-mostrador
-    git switch -c practica-s06 sesion-06-inicio
+    git switch -c practica-s07 sesion-07-inicio
     npm ci
 
-Sin Git, descarga `saltena-mostrador-sesion-06-inicio.zip`, descomprímelo y ejecuta `npm ci` dentro de la carpeta.
+Sin Git, descarga `saltena-mostrador-sesion-07-inicio.zip`, descomprímelo y ejecuta `npm ci` dentro de la carpeta.
 
-La marca de inicio trae la solución de la sesión 5, Drizzle, el driver de Postgres, PGlite para las pruebas, `drizzle.config.ts`, el script de datos iniciales y los prompts. No trae el esquema ni la conexión: eso lo construimos hoy.
+La marca de inicio es la solución de la sesión 6 con la especificación de cancelar, el `CLAUDE.md` de hoy y los prompts. No cambia ninguna dependencia.
 
-## 2. Crea la base en Supabase
+## 2. Tu base de la sesión 6
 
-1. En Supabase crea un proyecto nuevo: nombre `saltena-mostrador`, región South America (São Paulo). Guarda la contraseña de la base.
-2. Pulsa **Connect** y copia la cadena **Session pooler** (puerto 5432).
-3. Copia el archivo de ejemplo y pega la cadena, con tu contraseña en lugar de `[YOUR-PASSWORD]`:
+Copia tu `.env.local` de la sesión 6 a esta carpeta (o créalo desde `.env.example` con la cadena **Session pooler** de Supabase). Si tu proyecto de Supabase no tiene las tablas, ejecuta `npm run db:migrate` y `npm run db:seed`.
 
-        cp .env.example .env.local
-
-`.env.local` no se sube a Git, y `.claude/settings.json` le impide a Claude Code abrirlo con su herramienta de lectura. Igual, nunca pegues la cadena en el chat. Si tu contraseña tiene símbolos como `@` o `#`, cámbiala en Supabase por una con letras y números.
+Supabase pausa los proyectos gratuitos tras una semana sin uso. Si el tuyo dice *Paused*, pulsa **Restore** y espera un par de minutos.
 
 ## 3. Comandos de la sesión
 
@@ -47,6 +43,6 @@ La marca de inicio trae la solución de la sesión 5, Drizzle, el driver de Post
 
 ## Solución
 
-En otra copia del repositorio ejecuta `git switch --detach sesion-06-cierre` (o descarga `saltena-mostrador-sesion-06-cierre.zip`). Crea `.env.local`, ejecuta `npm ci`, `npm run db:migrate`, `npm run db:seed` y `npm run dev`.
+En otra copia del repositorio ejecuta `git switch --detach sesion-07-cierre` (o descarga `saltena-mostrador-sesion-07-cierre.zip`). Copia tu `.env.local`, ejecuta `npm ci`, `npm run db:migrate`, `npm run db:seed` y `npm run dev`.
 
-Desde la pantalla pide 11 (rechazado; quedan 10) y luego 2 (aceptado; quedan 8). Recarga: siguen 8. Abre otra pestaña: también ve 8.
+Pide 2 (quedan 8) y cancela ese pedido en la lista (vuelven a 10). Con dos pestañas, cancela el mismo pedido en ambas: la segunda dice «ya estaba cancelado». En Claude Code, escribe `/revisar-cambio` para revisar tu diff.
